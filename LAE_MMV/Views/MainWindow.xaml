@@ -1,0 +1,153 @@
+﻿<Window x:Class="LAE_MMV.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:LAE_MMV.Views"
+        xmlns:vm="clr-namespace:LAE_MMV.ViewModels"
+        xmlns:hlx="http://helix-toolkit.org/wpf"
+        xmlns:controls="clr-namespace:LAE_MMV.Controls"
+        mc:Ignorable="d"
+        Title="LAE MMV - Математическая модель вентиляции угольной шахты" 
+        Height="900" Width="1600"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Панель меню -->
+        <Menu Grid.Row="0" Background="#FF2D2D30">
+            <MenuItem Header="Файл">
+                <MenuItem Header="Новый проект" Command="{Binding NewProjectCommand}"/>
+                <MenuItem Header="Открыть..." Command="{Binding OpenProjectCommand}"/>
+                <MenuItem Header="Сохранить" Command="{Binding SaveProjectCommand}"/>
+                <Separator/>
+                <MenuItem Header="Выход" Command="{Binding ExitCommand}"/>
+            </MenuItem>
+            <MenuItem Header="Правка">
+                <MenuItem Header="Добавить выработку" Command="{Binding AddShaftCommand}"/>
+                <MenuItem Header="Удалить выработку" Command="{Binding RemoveShaftCommand}"
+                          IsEnabled="{Binding HasSelectedShaft}"/>
+            </MenuItem>
+            <MenuItem Header="Расчеты">
+                <MenuItem Header="Выполнить расчеты" Command="{Binding CalculateCommand}"/>
+                <MenuItem Header="Настройки расчетов" Command="{Binding OpenSettingsCommand}"/>
+            </MenuItem>
+            <MenuItem Header="Справка">
+                <MenuItem Header="О программе" Command="{Binding AboutCommand}"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Основное содержимое -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Левая панель - дерево выработок -->
+            <TabControl Grid.Column="0">
+                <TabItem Header="Выработки">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+                            <Button Content="Добавить" Command="{Binding AddShaftCommand}" 
+                                    Style="{StaticResource ToolButton}"/>
+                            <Button Content="Удалить" Command="{Binding RemoveShaftCommand}"
+                                    IsEnabled="{Binding HasSelectedShaft}"
+                                    Style="{StaticResource ToolButton}" Margin="5,0,0,0"/>
+                        </StackPanel>
+
+                        <TreeView Grid.Row="1" ItemsSource="{Binding MineStructure}"
+                                 SelectedItemChanged="TreeView_SelectedItemChanged"
+                                 Margin="5">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,5,0"/>
+                                        <TextBlock Text="{Binding Name}"/>
+                                    </StackPanel>
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Свойства">
+                    <ScrollViewer>
+                        <controls:ShaftPropertiesControl DataContext="{Binding SelectedShaft}"/>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+
+            <!-- Разделитель -->
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
+
+            <!-- Правая панель - 3D визуализация и вкладки -->
+            <TabControl Grid.Column="2">
+                <TabItem Header="3D Модель">
+                    <Grid>
+                        <hlx:HelixViewport3D ZoomExtentsWhenLoaded="True"
+                                            ShowViewCube="True"
+                                            ViewCubeWidth="100"
+                                            Background="LightGray">
+                            <hlx:SunLight/>
+                            <hlx:GridLinesVisual3D/>
+                            <ModelVisual3D Content="{Binding MineModel}"/>
+                        </hlx:HelixViewport3D>
+
+                        <!-- Панель инструментов 3D -->
+                        <StackPanel VerticalAlignment="Top" HorizontalAlignment="Right" Margin="10">
+                            <Button Content="Сброс камеры" Command="{Binding ResetCameraCommand}"
+                                    Style="{StaticResource FlatButton}" Margin="0,0,0,5"/>
+                            <Button Content="Обновить модель" Command="{Binding RefreshModelCommand}"
+                                    Style="{StaticResource FlatButton}"/>
+                        </StackPanel>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Результаты">
+                    <DataGrid ItemsSource="{Binding CalculationResults}"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Выработка" Binding="{Binding ShaftName}" Width="*"/>
+                            <DataGridTextColumn Header="Расход воздуха" Binding="{Binding Airflow, StringFormat={}{0:N2} м³/с}" Width="120"/>
+                            <DataGridTextColumn Header="Потери давления" Binding="{Binding PressureLoss, StringFormat={}{0:N2} Па}" Width="120"/>
+                            <DataGridTextColumn Header="Устойчивость" Binding="{Binding FireStabilityFactor, StringFormat={}{0:N2}}" Width="100"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+
+        <!-- Статус бар -->
+        <StatusBar Grid.Row="2">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusMessage}"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <ProgressBar Value="{Binding CalculationProgress}" Width="200" Height="16"
+                            Visibility="{Binding IsCalculating, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </StatusBarItem>
+            <StatusBarItem>
+                <TextBlock Text="{Binding CurrentOperation}"/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
